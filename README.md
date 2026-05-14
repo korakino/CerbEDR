@@ -1,4 +1,4 @@
-# 🛡️ cerbEDR
+# 🛡️ CerbEDR
 *The Three-Headed Guard for Windows Endpoint Security.*
 
 **cerbEDR** is a Research & Development project focused on building a modular **EDR (Endpoint Detection and Response)**. This project marks my transition to a **Purple Team** approach: after designing offensive tools (**NyxC2**), I am now developing my own detection mechanisms to understand and counter threats in real-time.
