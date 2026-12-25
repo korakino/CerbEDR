@@ -10,8 +10,14 @@
 #include <bcrypt.h>
 #include <wintrust.h>
 #include <string>
-#include <stdbool>
+#include <stdbool.h>
 
 
-#include "./Include/nlohmann/json.hpp"
+#include "./nlohmann/json.hpp"
 using json = nlohmann::json;
+
+
+typedef struct ProcessInfo {
+    std::string name;
+    DWORD ppid;
+}ProcessInfo;
