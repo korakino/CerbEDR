@@ -1,4 +1,4 @@
-# cerbEDR
+# CerbEDR
 
 A lightweight Windows EDR (Endpoint Detection and Response) prototype built with a **C++ sensor** and a **Python analysis engine**. It monitors real-time process creation and termination and streams events over a Windows Named Pipe using **NDJSON** (Newline Delimited JSON).
 
@@ -11,7 +11,7 @@ A lightweight Windows EDR (Endpoint Detection and Response) prototype built with
 ## Project Structure
 
 ```text
-cerbEDR/
+CerbEDR/
 ├── Include/
 │   ├── nlohmann/
 │   │   └── json.hpp
