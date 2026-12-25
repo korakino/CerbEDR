@@ -1,48 +1,84 @@
-# 🛡️ CerbEDR
-*The Three-Headed Guard for Windows Endpoint Security.*
+# cerbEDR
 
-**cerbEDR** is a Research & Development project focused on building a modular **EDR (Endpoint Detection and Response)**. This project marks my transition to a **Purple Team** approach: after designing offensive tools (**NyxC2**), I am now developing my own detection mechanisms to understand and counter threats in real-time.
+A lightweight Windows EDR (Endpoint Detection and Response) prototype built with a **C++ sensor** and a **Python analysis engine**. It monitors real-time process creation and termination and streams events over a Windows Named Pipe using **NDJSON** (Newline Delimited JSON).
 
----
+## Architecture
 
-## 🧠 What This Project Taught Me
+- **Sensor (`src/sensor/`)**: C++ executable using the Windows Toolhelp32 API (`CreateToolhelp32Snapshot`) to poll running processes every second, compute snapshot diffs (`compareSet`), resolve executable paths (`QueryFullProcessImageNameA`), and stream serialized events via `nlohmann/json`.
+- **IPC Transport**: Windows Named Pipe (`\\.\pipe\EngineListener`) carrying one JSON object per line (NDJSON).
+- **Engine (`src/engine/main.py`)**: Python listener that parses incoming NDJSON events and runs basic heuristic checks.
 
-This section documents the continuous technical and strategic growth achieved throughout the development of **cerbEDR**.
+## Project Structure
 
-### 1. Detection Strategy & Defensive Mindset
-* **Purple Team Methodology:** Understanding the attack lifecycle (MITRE ATT&CK) to build effective detection heuristics.
-* **Hybrid Architecture Design:** Implementing a high-performance **C++ Sensor** for telemetry collection and a **Python Engine** for complex logic and behavioral scoring.
-* **Heuristics vs. Signatures:** Developing detection rules based on process behavior rather than static file hashes.
-* **Real-Time Data Pipelines:** Utilizing Python Generators (`yield`) to create a continuous, memory-efficient streaming pipeline that parses and analyzes sensor telemetry on the fly.
+```text
+cerbEDR/
+├── Include/
+│   ├── nlohmann/
+│   │   └── json.hpp
+│   ├── sensor.h
+│   ├── set.h
+│   └── transport.h
+├── src/
+│   ├── engine/
+│   │   └── main.py
+│   └── sensor/
+│       ├── sensor.cpp
+│       ├── set.cpp
+│       └── transport.cpp
+├── CMakeLists.txt
+├── requirements.txt
+└── README.md
+```
 
-### 2. Windows Internal & Win32 API
-* **Process Telemetry:** Mastering system snapshots and enumeration using `CreateToolhelp32Snapshot` and the `tlhelp32` library.
-* **Access Control & Privileges:** Managing process handles and security descriptors with `OpenProcess` and specific access flags (`PROCESS_QUERY_LIMITED_INFORMATION`).
-* **System Forensics:** Extracting runtime metadata such as full image paths via `QueryFullProcessImageNameA` to detect Masquerading and Path Anomalies.
-* **Stealthy Inter-Process Communication (IPC):** Designing memory-only communication channels using Windows Named Pipes (`CreateNamedPipe`, `WriteFile`, `ReadFile`) to securely transmit data between the sensor and engine without touching the disk.
+## Event Format (NDJSON)
 
-### 3. Professional Engineering Environment
-* **Toolchain Orchestration:** Configuring cross-platform build tools (MinGW-w64, MSYS2) and managing system environment variables.
-* **Advanced IDE Workflows:** Utilizing **CLion** (JetBrains) and **CMake** to manage multi-language builds and professional-grade C++ development.
-* **Cross-Language Communication:** Architecting data flow between low-level binaries and high-level analysis scripts.
+Events are sent as single-line JSON payloads separated by `\n`.
 
-### 4. Modern C++ Development
-* Transitioning from procedural C to object-oriented and modern C++ practices.
-* Managing system resources (Handles, Buffers) and leveraging the C++ Standard Library (STL).
+**Process creation (`process_create`):**
+```json
+{"event":"process_create","name":"notepad.exe","path":"C:\\Windows\\System32\\notepad.exe","pid":1234,"ppid":5678,"timestamp":1798213419}
+```
 
----
+**Process termination (`process_terminate`):**
+```json
+{"event":"process_terminate","pid":1234,"timestamp":1798213425}
+```
 
-## 🚀 Project Evolution
+## Prerequisites
 
-* [x] Project naming and conceptual architecture.
-* [x] Full development environment setup (CLion, CMake, MinGW).
-* [x] Basic process enumeration and metadata extraction module.
-* [x] **Inter-Process Communication (IPC):** Linking Sensor and Engine via Windows Named Pipes.
-* [x] **Heuristic Engine V1:** Implementing baseline rules for masquerading and path anomaly detection.
-* [ ] **Behavioral Scoring Engine:** Implementing real-time danger calculation and threat scoring.
-* [ ] **Network Connectivity Tracking:** Correlating processes with active TCP/UDP sockets.
+- **Windows**
+- **MinGW-w64** & **CMake** (for building the C++ sensor)
+- **Python 3** with `pywin32`
 
----
+## Build & Setup
 
-> [!TIP]
-> **Related Project:** This project is the defensive counterpart to [NyxC2](https://github.com/korakino/NyxC2), my asynchronous Command & Control framework.
+### 1. Build the C++ Sensor
+From the repository root:
+```powershell
+cmake -B build -G "MinGW Makefiles"
+cmake --build build
+```
+This generates `build\cerb_sensor.exe`.
+
+### 2. Install Python Dependencies
+```powershell
+python -m pip install -r requirements.txt
+```
+
+## Usage
+
+1. Start the **Python engine** first so it creates the Named Pipe:
+   ```powershell
+   python src/engine/main.py
+   ```
+2. In a second terminal, launch the **C++ sensor**:
+   ```powershell
+   .\build\cerb_sensor.exe
+   ```
+
+## Current Detection Rules
+
+The Python engine currently flags:
+- **Critical process impersonation**: `svchost.exe`, `lsass.exe`, `csrss.exe`, `winlogon.exe`, or `explorer.exe` running outside `windows\system32` / `windows\explorer.exe`.
+- **Suspicious execution paths**: Processes launched from `appdata\local\temp`, `downloads`, or `documents`.
+- Protected system processes returning `[ACCESS DENIED]` are ignored.
