@@ -35,3 +35,10 @@ src/test.txt
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Databases
+db/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

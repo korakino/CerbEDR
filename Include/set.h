@@ -16,4 +16,4 @@ setDiff compareSet(const std::unordered_set<DWORD> &previous_pids,
 
 
 
-#endif SET
+#endif

@@ -29,7 +29,6 @@ int main()
         if (hSnapshot == INVALID_HANDLE_VALUE) { Sleep(1000); continue; }
         std::unordered_set<DWORD> current_pids;
         std::unordered_map<DWORD, ProcessInfo> current_info;
-        // current_pids =
 
         PROCESSENTRY32 pe32;
         pe32.dwSize = sizeof(PROCESSENTRY32);
