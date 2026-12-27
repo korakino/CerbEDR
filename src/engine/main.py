@@ -1,15 +1,13 @@
-from database import *
-from listener import *
-from rules import *
-
+from database import Database, format_timestamp
+from listener import listener
+from rules import process_analyser
 
 # Name : EngineListener
 db = Database()
 
 
-
 def main():
-    try : 
+    try:
         for event in listener("EngineListener"):
             event_type = event.get("event")
             pid = event.get("pid")
@@ -24,22 +22,28 @@ def main():
                 result = process_analyser(event)
                 name = event.get("name")
                 path = event.get("path")
+                status = result["status"]
 
-                if result["status"] == "ignore":
+                if status == "ignore":
                     continue
-                elif result["status"] == "safe":
+                elif status == "safe":
                     print(f"[+] [OK] {name} (PID: {pid}, PPID: {event.get('ppid')})")
-                elif result["status"] == "suspicious":
-                    print(f"[!] warning : {name} (PID: {pid})")
+                elif status in ("suspicious", "danger"):
+                    tag = "[!!!] critical warning" if status == "danger" else "[!] warning"
+                    print(f"{tag} : {name} (PID: {pid})")
                     print(f"    cause : {result['cause']}")
                     print(f"    Path : {path}")
-                    db.save_alert(pid, name, path, "suspicious", result['cause'], format_timestamp(event.get("timestamp")))
-                elif result["status"] == "danger":
-                    print(f"[!!!] critical warning : {name} (PID: {pid})")
-                    print(f"      cause : {result['cause']}")
-                    print(f"      Path : {path}")
-                    db.save_alert(pid, name, path, "suspicious", result['cause'], format_timestamp(event.get("timestamp")))
-    finally : db.close()
+                    db.save_alert(
+                        pid,
+                        name,
+                        path,
+                        status,
+                        result["cause"],
+                        format_timestamp(event.get("timestamp")),
+                        result["score"],
+                    )
+    finally:
+        db.close()
 
 
 if __name__ == "__main__":

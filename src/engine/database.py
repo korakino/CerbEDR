@@ -8,9 +8,9 @@ def format_timestamp(ts):
 
 class Database:
     def __init__(self, db_path=Path(__file__).resolve().parent.parent.parent / "db" / "Event.db"):
+        db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(db_path)
         self.cursor = self.conn.cursor()
-        db_path.parent.mkdir(parents=True, exist_ok=True)
         self.init_tables()
 
     def init_tables(self):
@@ -36,6 +36,7 @@ class Database:
                 path TEXT,
                 severity TEXT,
                 cause TEXT,
+                score REAL,
                 detected_at TEXT
             )
         """)
@@ -70,13 +71,21 @@ class Database:
         self.conn.commit()
         
         
-    def save_alert(self, pid, name, path, severity, cause, detected_at):
+    def save_alert(self, pid, name, path, severity, cause, detected_at, score):
         
         
         self.cursor.execute("""
-                            INSERT INTO alerts (pid, name, path, severity, cause, detected_at) 
-                            VALUES (?, ?, ?, ?, ?, ?)
+                            INSERT INTO alerts (pid, name, path, severity, cause, score, detected_at) 
+                            VALUES (?, ?, ?, ?, ?, ?, ?)
                             
-                            """, (pid, name, path, severity, cause, detected_at))
+                            """, (pid, name, path, severity, cause, score, detected_at))
         self.conn.commit()
         
+    def extract_all_data(self, table):
+        allowed_tables = {"processes", "alerts"}
+        table_name = table.lower()
+        if table_name not in allowed_tables:
+            raise ValueError(f"Table non autorisée : {table}")
+
+        self.cursor.execute(f"SELECT * FROM {table_name}")
+        return self.cursor.fetchall()
