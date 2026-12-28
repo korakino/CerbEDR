@@ -1,11 +1,12 @@
 #include "../../Include/transport.h"
+#include "../../Include/features.h"
 
 void sendJson(HANDLE hPipe,
-              const std::string& eventType,
+              const std::string &eventType,
               DWORD pid,
               DWORD ppid,
-              const std::string& name,
-              const std::string& path)
+              const std::string &name,
+              const std::string &path)
 {
     // Populate fields common to all process events
     json payload;
@@ -19,6 +20,7 @@ void sendJson(HANDLE hPipe,
         payload["ppid"] = ppid;
         payload["name"] = name;
         payload["path"] = path;
+        payload["command_line"] = get_command_line(pid);
     }
 
     // Serialize JSON to string and append a newline delimiter (NDJSON format)
@@ -28,10 +30,3 @@ void sendJson(HANDLE hPipe,
     DWORD bytesWritten;
     WriteFile(hPipe, message.c_str(), message.length(), &bytesWritten, NULL);
 }
-
-
-
-
-
-
-    

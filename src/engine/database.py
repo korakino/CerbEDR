@@ -24,7 +24,8 @@ class Database:
                 path TEXT,
                 created_at INTEGER,
                 terminated_at INTEGER,
-                status TEXT
+                status TEXT,
+                command_line TEXT
             )
         """)
 
@@ -37,7 +38,8 @@ class Database:
                 severity TEXT,
                 cause TEXT,
                 score REAL,
-                detected_at TEXT
+                detected_at TEXT,
+                command_line TEXT
             )
         """)
         self.conn.commit()
@@ -53,12 +55,13 @@ class Database:
         path = event.get("path")
         created_at = event.get("timestamp")
         status = "running"
+        command_line = event.get("command_line")
         
 
         self.cursor.execute("""
-                            INSERT INTO processes (pid, ppid, name, path, created_at, status) 
-                            VALUES (?, ?, ?, ?, ?, ?)
-                            """, (pid, ppid, name, path, created_at, status))
+                            INSERT INTO processes (pid, ppid, name, path, created_at, status, command_line) 
+                            VALUES (?, ?, ?, ?, ?, ?, ?)
+                            """, (pid, ppid, name, path, created_at, status, command_line))
         self.conn.commit()
         
     def mark_terminated(self, pid, timestamp):
@@ -71,14 +74,14 @@ class Database:
         self.conn.commit()
         
         
-    def save_alert(self, pid, name, path, severity, cause, detected_at, score):
+    def save_alert(self, pid, name, path, severity, cause, detected_at, score, command_line):
         
         
         self.cursor.execute("""
-                            INSERT INTO alerts (pid, name, path, severity, cause, score, detected_at) 
-                            VALUES (?, ?, ?, ?, ?, ?, ?)
+                            INSERT INTO alerts (pid, name, path, severity, cause, score, detected_at, command_line) 
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                             
-                            """, (pid, name, path, severity, cause, score, detected_at))
+                            """, (pid, name, path, severity, cause, score, detected_at, command_line))
         self.conn.commit()
         
     def extract_all_data(self, table):
