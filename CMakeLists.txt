@@ -11,6 +11,7 @@ add_executable(cerb_sensor
     src/sensor/set.cpp
     src/sensor/transport.cpp
     src/sensor/features.cpp
+    src/sensor/PE.cpp
 )
 
 # Tell CMake where to find your header files (sensor.h, set.h, transport.h, nlohmann/json.hpp)
